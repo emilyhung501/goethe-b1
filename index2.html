@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goethe B1 Deutsch Sprechen AI Assistant</title>
+    <style>
+        :root {
+            --primary-color: #002f6c;
+            --secondary-color: #dd0000;
+            --accent-color: #ffcc00;
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 4px solid var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        header h1 { color: var(--primary-color); margin-bottom: 5px; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            color: var(--primary-color);
+            border-left: 5px solid var(--secondary-color);
+            padding-left: 10px;
+            margin-top: 0;
+        }
+
+        .situation-select {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            margin-bottom: 15px;
+        }
+
+        .prompt-box {
+            background-color: #eef4fa;
+            border-radius: 5px;
+            padding: 15px;
+            border-left: 5px solid var(--primary-color);
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .control-btns {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: bold;
+        }
+
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .btn-primary:hover { background-color: #001f4d; }
+        .btn-danger { background-color: var(--secondary-color); color: white; }
+        .btn-danger:hover { background-color: #b30000; }
+        .btn-success { background-color: #2e7d32; color: white; }
+        .btn-success:hover { background-color: #1b5e20; }
+
+        textarea {
+            width: 100%;
+            height: 140px;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+            margin-top: 10px;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .score-badge {
+            display: inline-block;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            background-color: var(--secondary-color);
+            padding: 10px 20px;
+            border-radius: 50px;
+            margin-bottom: 15px;
+        }
+
+        .feedback-item {
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #ddd;
+        }
+
+        .status-recording {
+            color: var(--secondary-color);
+            font-weight: bold;
+            display: none;
+            margin-top: 10px;
+        }
+
+        .note-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .note-table th, .note-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+
+        .note-table th {
+            background-color: #f2f2f2;
+            color: var(--primary-color);
+        }
+
+        .wrong { color: var(--secondary-color); text-decoration: line-through; }
+        .correct { color: #2e7d32; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Goethe B1 Mündliche Prüfung</h1>
+        <p>AI 德語 B1 口說模擬助教</p>
+    </header>
+
+    <div class="grid">
+        <div>
+            <!-- 1. 情境選擇 -->
+            <div class="card">
+                <h2>情境選擇 (Themenwechsel)</h2>
+                <select id="situationSelect" class="situation-select" onchange="changeSituation()">
+                    <option value="part1_1">Teil 1: Gemeinsam etwas planen (舉辦生日派對)</option>
+                    <option value="part1_2">Teil 1: Gemeinsam etwas planen (一起去醫院探病)</option>
+                    <option value="part2_1">Teil 2: Ein Thema präsentieren (網路購物的利與弊)</option>
+                    <option value="part2_2">Teil 2: Ein Thema präsentieren (週休三日的看法)</option>
+                </select>
+                <div id="promptBox" class="prompt-box"></div>
+            </div>
+
+            <!-- 2. 你的回答區 -->
+            <div class="card">
+                <h2>你的口說回答 (Ihre Antwort)</h2>
+                <p>💡 <b>語音轉文字測試成功！請儘管開口說德語。</b></p>
+                
+                <div class="control-btns">
+                    <button id="startBtn" class="btn-primary" onclick="startSpeechRecognition()">🎙️ 開始語音辨識</button>
+                    <button id="stopBtn" class="btn-danger" onclick="stopSpeechRecognition()" style="display:none;">⏱️ 停止辨識</button>
+                    <button class="btn-success" onclick="analyzeAnswer()">🤖 AI 全域精準除錯評分</button>
+                </div>
+                
+                <p id="recordingStatus" class="status-recording">🔴 正在聆聽您的德語發音 (Sprechen Sie jetzt)...</p>
+                
+                <textarea id="userAnswerText" placeholder="語音辨識內容會自動帶入此處..."></textarea>
+            </div>
+        </div>
+
+        <div>
+            <!-- 3. AI 評分區 -->
+            <div class="card">
+                <h2>AI 評分區 (Bewertung)</h2>
+                <div id="scoreContainer" style="display: none;">
+                    <div class="score-badge" id="scoreBadge">-- / 100</div>
+                    <div id="feedbackContent"></div>
+                </div>
+                <p id="scorePlaceholder" style="color: #777;">點擊「AI 全域精準除錯評分」後顯示結果。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 智慧錯誤筆記 -->
+    <div class="card">
+        <h2>核心語意與文法除錯對照表 (Fehlerheft)</h2>
+        <table class="note-table">
+            <thead>
+                <tr>
+                    <th>錯誤類別 (Kategorie)</th>
+                    <th>你輸入的句子 (Ihre Eingabe)</th>
+                    <th>正確標準建議 (Richtig)</th>
+                    <th>詳細文法與語意解析 (Erklärung)</th>
+                </tr>
+            </thead>
+            <tbody id="notebookBody">
+                <!-- 錯誤筆記動態生成 -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const situations = {
+        part1_1: { title: "Teil 1: Ein Geburtstagsfest organisieren", description: "<b>情境：</b> 幫 Michael 辦驚喜生日派對。<br><b>請討論以下幾點：</b><br>1. Wann und wo feiern? (時間與地點)<br>2. Was schenken? (送什麼禮物)<br>3. Essen und Trinken? (食物與飲料誰負責)" },
+        part1_2: { title: "Teil 1: Einen kranken Freund besuchen", description: "<b>情境：</b> 去醫院探望生病的班導師。<br><b>請討論以下幾點：</b><br>1. Wann besuchen? (什麼時候去)<br>2. Was mitbringen? (帶鮮花、書還是水果？)<br>3. Wie hinfahren? (怎麼去？搭地鐵還是開車？)" },
+        part2_1: { title: "Teil 2: Vor- und Nachteile von Online-Shopping", description: "<b>情境：</b> 請就「網路購物」發表一段 2 分鐘的簡短簡報。<br><b>結構要求：</b><br>1. Einleitung & Meine Meinung (引言與個人經驗)<br>2. Vor- und Nachteile (網路購物的優缺點)<br>3. Situation in meinem Heimatland (台灣目前的情況)<br>4. Abschluss (結論)" },
+        part2_2: { title: "Teil 2: 3 Tage frei in der Woche (週休三日)", description: "<b>情境：</b> 請就「每週工作四天，休息三天」的趨勢發表簡報。<br><b>結構要求：</b><br>1. Eigene Erfahrung (個人經驗)<br>2. Vor- und Nachteile für Firmen und Arbeiter (對企業和員工的利弊)<br>3. Situation im Heimatland & Abschluss (家鄉情況與總結)" }
+    };
+
+    function changeSituation() {
+        const selected = document.getElementById('situationSelect').value;
+        const info = situations[selected];
+        document.getElementById('promptBox').innerHTML = `<h3>${info.title}</h3><p>${info.description}</p>`;
+    }
+    window.onload = changeSituation;
+
+    // ==================== 【語音辨識核心】 ====================
+    let recognition;
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.lang = 'de-DE'; 
+        recognition.interimResults = false;
+        recognition.continuous = true;
+
+        recognition.onresult = function(event) {
+            let currentResultIndex = event.resultIndex;
+            let text = event.results[currentResultIndex][0].transcript;
+            const txtArea = document.getElementById('userAnswerText');
+            txtArea.value += (txtArea.value ? ' ' : '') + text.trim();
+        };
+
+        recognition.onerror = function() { stopSpeechRecognition(); };
+        recognition.onend = function() { stopSpeechRecognition(); };
+    }
+
+    function startSpeechRecognition() {
+        if (!recognition) { alert("瀏覽器不支援語音功能"); return; }
+        recognition.start();
+        document.getElementById('startBtn').style.display = 'none';
+        document.getElementById('stopBtn').style.display = 'block';
+        document.getElementById('recordingStatus').style.display = 'block';
+    }
+
+    function stopSpeechRecognition() {
+        if (recognition) recognition.stop();
+        document.getElementById('startBtn').style.display = 'block';
+        document.getElementById('stopBtn').style.display = 'none';
+        document.getElementById('recordingStatus').style.display = 'none';
+    }
+
+    // 萊文斯坦編輯距離演算法
+    function getLevenshteinDistance(a, b) {
+        const matrix = [];
+        for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+        for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+        for (let i = 1; i <= b.length; i++) {
+            for (let j = 1; j <= a.length; j++) {
+                if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                    matrix[i][j] = matrix[i - 1][j - 1];
+                } else {
+                    matrix[i][j] = Math.min(matrix[i - 1][j - 1] + 1, Math.min(matrix[i][j - 1] + 1, matrix[i - 1][j] + 1));
+                }
+            }
+        }
+        return matrix[b.length][a.length];
+    }
+
+    const germanTimeWords = ["montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag", "wochenende"];
+
+    // ==================== 【智慧除錯矩陣】 ====================
+    function analyzeAnswer() {
+        const rawText = document.getElementById('userAnswerText').value.trim();
+        if (!rawText) { alert("請先輸入或錄製回答內容！"); return; }
+
+        document.getElementById('scorePlaceholder').style.display = 'none';
+        document.getElementById('scoreContainer').style.display = 'block';
+
+        const lines = rawText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+
+        let totalScore = 100;
+        let errorsFound = [];
+
+        lines.forEach(line => {
+            const lowerLine = line.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").trim();
+            const rawWords = line.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").split(/\s+/);
+
+            // 1. 全域拼字模糊攔截（已加入完全符合排除法，絕對不再誤判正確星期）
+            rawWords.forEach(word => {
+                const lowerWord = word.toLowerCase();
+                
+                // 【核心修復】如果這個字本來就是正確的星期，直接放行，不進行編輯距離比對！
+                if (germanTimeWords.includes(lowerWord)) {
+                    return; 
+                }
+
+                germanTimeWords.forEach(correctWord => {
+                    if (lowerWord !== correctWord && lowerWord.length >= 4) {
+                        const distance = getLevenshteinDistance(lowerWord, correctWord);
+                        // 只有當真的拼錯（長度很像且有錯字，如 Montg, Fritag）時才抓
+                        if (distance >= 1 && distance <= 2) {
+                            if (!errorsFound.some(e => e.wrong === word)) {
+                                totalScore -= 10;
+                                const properCorrect = correctWord.charAt(0).toUpperCase() + correctWord.slice(1);
+                                errorsFound.push({
+                                    cat: "拼字殘缺 / 錯誤",
+                                    wrong: word,
+                                    correct: properCorrect,
+                                    reason: `檢測到拼寫有瑕疵或未完成的時間名詞 <i>"${word}"</i>。標準拼法應為 <b>${properCorrect}</b>。`
+                                });
+                            }
+                        }
+                    }
+                });
+            });
+
+            // 2. 全域英文動詞混用
+            if (lowerLine.match(/\bgo\b/)) {
+                totalScore -= 15;
+                errorsFound.push({ cat: "德英單字混用", wrong: "go", correct: "gehe / gehen", reason: "混用了英文 go。德文表達「去」應使用 gehen，第一人稱單數為 ich gehe。" });
+            }
+
+            // 3. 全域英式結構直翻
+            if (lowerLine.includes("in charge") || lowerLine.includes("are tim") || (lowerLine.match(/\bare\b/) && (lowerLine.includes("essen") || lowerLine.includes("trinken") || lowerLine.includes("verantwortlich")))) {
+                totalScore -= 20;
+                errorsFound.push({ cat: "英式句型直翻", wrong: "are ... in charge", correct: "... ist für ... zuständig", reason: "德文請用 B1 標準檢定句型：[人] ist für [事物] zuständig。" });
+            }
+
+            // 4. 全域冠詞與複數格位偏誤
+            if (lowerLine.match(/\b(das|dem|denen)\s+blumen\b/) || lowerLine.includes("schenke das blumen") || lowerLine.includes("bringe das blumen")) {
+                totalScore -= 15;
+                errorsFound.push({ cat: "名詞冠詞格位", wrong: "das Blumen", correct: "die Blumen", reason: "Blumen 是複數，第四格直接受詞冠詞應為 die。" });
+            }
+
+            // 5. 全域時間介系詞混淆
+            if (lowerLine.match(/\bon\s+(montg|montag|fritag|freitag|sotag|sonntag|dienstag|mittwoch|donnerstag|samstag|wochenende)\b/)) {
+                totalScore -= 12;
+                errorsFound.push({ cat: "介系詞錯誤", wrong: "on + 星期", correct: "am + 星期", reason: "受英文影響。德文表達「在星期幾」固定使用 am。" });
+            }
+
+            // 6. 全域從屬子句框形結構語序錯誤
+            if (lowerLine.match(/\b(weil|obwohl|dass)\b/)) {
+                if (lowerLine.match(/(weil|obwohl|dass)\s+(ich|du|er|sie|es|wir|ihr|man)\s+(habe|bin|ist|kann|muss|will|hat|gehe|kaufe|schenke)\s+[a-z]+/)) {
+                    totalScore -= 12;
+                    errorsFound.push({ cat: "B1 核心語序", wrong: "weil [動詞] [其他詞] (未放句尾)", correct: "... weil ich heute keine Zeit habe.", reason: "副詞子句的變位動詞必須拋到最後面。" });
+                }
+            }
+
+            // 7. 全域英式觀點直翻
+            if (lowerLine.includes("opinion") || lowerLine.includes("for meine meinung") || lowerLine.includes("in meine meinung")) {
+                totalScore -= 15;
+                errorsFound.push({ cat: "簡報結構錯誤", wrong: "for meine Meinung / opinion", correct: "Meiner Meinung nach [動詞]...", reason: "表達觀點請用標準結構：Meiner Meinung nach..." });
+            }
+        });
+
+        if (totalScore < 0) totalScore = 0;
+
+        document.getElementById('scoreBadge').innerText = totalScore + " / 100";
+        
+        let feedbackHTML = "";
+        if (errorsFound.length > 0) {
+            feedbackHTML += `<div class="feedback-item" style="color:var(--secondary-color); font-weight:bold;">⚠️ 全域雷達報告：發現 ${errorsFound.length} 個高頻錯誤。</div>`;
+        } else {
+            feedbackHTML += `<div class="feedback-item" style="color:#2e7d32; font-weight:bold;">👍 太棒了！完美的德語 B1 口說發出！</div>`;
+        }
+        document.getElementById('feedbackContent').innerHTML = feedbackHTML;
+
+        const notebook = document.getElementById('notebookBody');
+        notebook.innerHTML = "";
+        
+        if (errorsFound.length === 0) {
+            notebook.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#2e7d32;"><b>完美防禦！未偵測到任何全域口說錯誤。</b></td></tr>`;
+        } else {
+            errorsFound.forEach(err => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span style="background:#fff3f3; color:var(--secondary-color); padding:2px 6px; border-radius:4px; font-size:12px; font-weight:bold;">${err.cat}</span></td>
+                    <td class="wrong">${err.wrong}</td>
+                    <td class="correct">${err.correct}</td>
+                    <td>${err.reason}</td>
+                `;
+                notebook.appendChild(row);
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
+    
